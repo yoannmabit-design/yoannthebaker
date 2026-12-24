@@ -25,6 +25,7 @@
      autres écrans client. Les noms de variables sont inchangés : rien
      d'autre dans la page n'a besoin d'être touché. */
   :root{
+    --or:#d9b46a;            /* or mat, en-tête seulement : illisible sur fond clair */
     --creme:#f5ead8;--papier:#ffffff;--encre:#201e1d;
     --encre-doux:#5c5449;--trait:#e3d4b8;--accent:#c67139;
     --accent-fonce:#a85a26;--sauge:#7a8a5e;--r:10px;
@@ -36,7 +37,7 @@
   }
   header{background:var(--encre);color:var(--creme);padding:26px 18px;text-align:center}
   header .coche{
-    width:46px;height:46px;border-radius:50%;border:1.5px solid var(--creme);
+    width:46px;height:46px;border-radius:50%;border:1.5px solid var(--or);color:var(--or);
     display:flex;align-items:center;justify-content:center;
     margin:0 auto 13px;font-size:25px;
   }
@@ -44,7 +45,7 @@
     font-family:Caprasimo,"Iowan Old Style",Georgia,serif;
     font-size:27px;font-weight:400;margin:0;
   }
-  header .ref{margin:7px 0 0;font-size:16px;opacity:.78;letter-spacing:.05em}
+  header .ref{margin:7px 0 0;font-size:16px;color:var(--or);letter-spacing:.05em}
 
   main{max-width:620px;margin:0 auto;padding:22px 16px 50px}
   .bloc{

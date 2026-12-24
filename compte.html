@@ -25,6 +25,7 @@
      checkout. Les noms de variables sont inchangés : rien d'autre dans la
      page n'a besoin d'être touché. */
   :root{
+    --or:#d9b46a;            /* or mat, en-tête seulement : illisible sur fond clair */
     --creme:#f5ead8;--papier:#ffffff;--encre:#201e1d;
     --encre-doux:#5c5449;--trait:#e3d4b8;--accent:#c67139;
     --accent-fonce:#a85a26;--sauge:#7a8a5e;
@@ -40,9 +41,11 @@
     background:var(--encre);color:var(--creme);
     padding:15px 18px;display:flex;align-items:center;gap:14px;
   }
-  header a{color:var(--creme);text-decoration:none;font-size:25px;line-height:1}
+  header a{color:var(--or);text-decoration:none;font-size:25px;line-height:1}
   header h1{font-family:Caprasimo,"Iowan Old Style",Georgia,serif;
     font-size:21px;margin:0;font-weight:400;letter-spacing:.01em}
+  /* Petit trait doré sous le titre, rappel de l'en-tête de la boutique. */
+  header h1::after{content:"";display:block;width:26px;height:2px;background:var(--or);margin:5px 0 0}
   main{max-width:560px;margin:0 auto;padding:22px 16px 60px}
 
   .bloc{

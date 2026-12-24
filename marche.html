@@ -62,6 +62,7 @@
 <style>
   /* Palette « Terracotta & Sage », reprise de index.html. */
   :root{
+    --or:#d9b46a;            /* or mat, en-tête seulement : illisible sur fond clair */
     --creme:#f5ead8;
     --papier:#ffffff;
     --encre:#201e1d;
@@ -87,6 +88,8 @@
     width:84px;height:84px;border-radius:50%;
     object-fit:contain;background:var(--creme);
     display:block;margin:0 auto 12px;
+    /* Anneau doré détaché du logo : un premier cercle couleur du fond. */
+    box-shadow:0 0 0 3px var(--encre),0 0 0 4.5px var(--or);
   }
   .banniere h1{
     font-family:Caprasimo,"Iowan Old Style",Georgia,"Times New Roman",serif;
@@ -94,7 +97,12 @@
   }
   .banniere .sous{
     margin:6px 0 0;font-size:13.5px;letter-spacing:.19em;
-    text-transform:uppercase;opacity:.72;
+    text-transform:uppercase;color:var(--or);
+    display:flex;align-items:center;justify-content:center;gap:min(12px,3vw);white-space:nowrap;
+  }
+  /* Les deux petits traits dorés de part et d'autre du sous-titre. */
+  .banniere .sous::before,.banniere .sous::after{
+    content:"";flex:0 1 26px;height:1px;background:var(--or);
   }
 
   .banniere .invite{
