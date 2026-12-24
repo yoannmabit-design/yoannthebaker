@@ -423,6 +423,8 @@ async function charger() {
     cat.forEach(s => {
       const d = s.data();
       if (d.visible === false || d.disponible === false) return;
+      // À 0 ₱, la fiche est incomplète : la vendre serait l'offrir.
+      if (!(Number(d.prix_vente) > 0)) return;
       // Champ absent = proposé : un produit publié avant l'existence de ce
       // réglage reste disponible à l'abonnement.
       if (d.abonnement === false) return;

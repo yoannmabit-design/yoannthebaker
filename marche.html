@@ -458,6 +458,8 @@ getDocs(collection(db, "boutique_produits"))
     snap.forEach(s => {
       const d = s.data();
       if (d.visible === false) return;
+      // À 0 ₱, la fiche est incomplète : la vendre serait l'offrir.
+      if (!(Number(d.prix_vente) > 0)) return;
       const p = { id: s.id, ...d };
       if (rayonDe(p) === "Frozen") return;   // les surgelés ne vont pas au marché
       produits.push(p);

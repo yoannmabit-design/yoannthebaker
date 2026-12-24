@@ -517,6 +517,8 @@ let panier = {};
       const d = s.data();
       let q = panier[s.id];
       if (!q || d.visible === false || d.disponible === false) return;
+      // À 0 ₱, la fiche est incomplète : la vendre serait l'offrir.
+      if (!(Number(d.prix_vente) > 0)) return;
       // Le stock a pu descendre depuis la mise au panier.
       if (d.mode_stock === "limite") {
         const reste = Math.max(0, Number(d.stock) || 0);

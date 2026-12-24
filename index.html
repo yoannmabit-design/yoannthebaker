@@ -834,6 +834,8 @@ async function demarrer() {
     catalogue.forEach(s => {
       const d = s.data();
       if (d.visible === false) return;
+      // À 0 ₱, la fiche est incomplète : la vendre serait l'offrir.
+      if (!(Number(d.prix_vente) > 0)) return;
       produits.push({ id: s.id, ...d });
     });
 
