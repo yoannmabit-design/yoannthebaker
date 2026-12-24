@@ -660,6 +660,8 @@ let remiseScope = null;
 let lignesEligiblesGroupeCourant = [];
 let connecte = false;   // un code promo suppose un compte
 let promo    = null;    // fiche du code promo appliqué
+// Doit avoir la même valeur que dans checkout.html, où c'est expliqué.
+const CODES_PROMO_ACTIFS = false;
 let sourceRemise = "aucune";   // "groupe" | "promo" | "aucune"
 
 /* Conseils par rayon, lus dans parametres/boutique (champ rayons_notes).
@@ -1505,8 +1507,8 @@ function etatPromo(texte, type = "", html = false) {
 
 function majPromo() {
   const zone = $("promo");
-  zone.hidden = ferme;
-  if (ferme) return;
+  zone.hidden = ferme || !CODES_PROMO_ACTIFS;
+  if (zone.hidden) return;
 
   if (!promo) {
     $("champCode").hidden = false;
@@ -1593,6 +1595,7 @@ $("champCode").addEventListener("keydown", (e) => {
 /* Le code saisi lors d'une visite précédente est revérifié sur le serveur :
    il a pu être désactivé entre-temps. */
 async function reprendreCode() {
+  if (!CODES_PROMO_ACTIFS) return;
   const memorise = lireCodeMemorise();
   if (!memorise) { majPromo(); return; }
   try {
