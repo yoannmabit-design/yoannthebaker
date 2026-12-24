@@ -44,6 +44,17 @@
   header h1::after{content:"";display:block;width:26px;height:2px;background:var(--or);margin:12px auto 0}
   header p{margin:8px 0 0;font-size:16.5px;opacity:.8}
 
+  /* Fermer = revenir d'où l'on vient. La croix reste en place pendant le
+     défilement : la page est longue. Fond sombre, pour qu'elle se fonde dans
+     l'en-tête et reste lisible une fois sur le fond clair. */
+  .fermer{
+    position:fixed;top:calc(10px + env(safe-area-inset-top, 0px));right:10px;z-index:10;
+    width:44px;height:44px;padding:0;border:none;border-radius:50%;
+    background:var(--encre);color:var(--or);cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .fermer:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+
   main{max-width:660px;margin:0 auto;padding:22px 16px 60px}
 
   /* Sommaire : la page est longue, et sur un téléphone on cherche une
@@ -109,6 +120,11 @@
 </style>
 </head>
 <body>
+
+<button type="button" class="fermer" id="fermer" aria-label="Close and go back">
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+       stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg>
+</button>
 
 <header>
   <h1>Questions &amp; answers</h1>
@@ -632,6 +648,23 @@
      raccourci. L'échec est silencieux : une boutique doit s'ouvrir même là où
      le service worker est refusé. -->
 <script>
+  /* ---------- Croix ---------- */
+  document.getElementById("fermer").onclick = () => {
+    // Venu d'une page de la boutique : retour à cette page, là où l'on était.
+    // Lien reçu par message ou ouvert dans un nouvel onglet : il n'y a rien
+    // derrière, ou un autre site. On mène alors à la vitrine.
+    const deLaBoutique = document.referrer.startsWith(location.origin + "/");
+    if (deLaBoutique && history.length > 1) history.back();
+    else location.href = "./";
+  };
+
+  /* Le sommaire remplace l'adresse au lieu d'en empiler une nouvelle : sinon la
+     croix ne ferait que remonter d'une rubrique à l'autre sans quitter la page. */
+  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener("click", (e) => {
+    e.preventDefault();
+    location.replace(a.getAttribute("href"));
+  }));
+
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("sw.js").catch(() => {});
