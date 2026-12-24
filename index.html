@@ -604,7 +604,8 @@ let sourceRemise = "aucune";   // "groupe" | "promo" | "aucune"
 let notesRayons = {};
 
 /* Produit à l'honneur, lu dans le même document (champ mise_en_avant) :
-   { actif, produit, genre, texte, debut, fin }. null = rien ne s'affiche. */
+   { actif, annonces: [{ produit, genre, texte, debut, fin }, …] }, dans
+   l'ordre où elles se suivent. null = rien ne s'affiche. */
 let miseEnAvant = null;
 
 /* ---------- Panier conservé sur l'appareil du client ---------- */
@@ -984,26 +985,36 @@ function aujourdhuiManille() {
     year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-// Le produit à montrer, ou null. Un produit épuisé, retiré de la vente, ou
-// une boutique fermée : on ne met pas en avant ce qui ne se commande pas.
-function produitVedette() {
+// L'annonce du jour, ou null. Les annonces se suivent : la dernière dont la
+// date de début est atteinte remplace les précédentes, même si celles-ci
+// n'avaient pas de date de fin.
+function annonceDuJour() {
   const m = miseEnAvant;
-  if (!m || !m.actif || ferme || filtreRecherche.trim()) return null;
+  if (!m || !m.actif) return null;
   const jour = aujourdhuiManille();
-  if (m.debut && jour < m.debut) return null;
-  if (m.fin && jour > m.fin) return null;      // dernier jour inclus
-  const p = produits.find(x => x.id === m.produit);
+  // Avant décembre 2026 il n'y avait qu'une annonce, rangée directement dans
+  // mise_en_avant : elle reste lue tant que l'admin n'a pas réenregistré.
+  const annonces = Array.isArray(m.annonces) ? m.annonces : [m];
+  const a = annonces.filter(x => !x.debut || x.debut <= jour).pop();
+  return a && (!a.fin || jour <= a.fin) ? a : null;      // dernier jour inclus
+}
+
+// Son produit, ou null. Un produit épuisé, retiré de la vente, ou une boutique
+// fermée : on ne met pas en avant ce qui ne se commande pas.
+function produitVedette(annonce) {
+  if (!annonce || ferme || filtreRecherche.trim()) return null;
+  const p = produits.find(x => x.id === annonce.produit);
   if (!p || p.disponible === false || restant(p) === 0) return null;
   return p;
 }
 
 function afficherVedette() {
   const zone = $("vedette");
-  const p = produitVedette();
+  const m = annonceDuJour();
+  const p = produitVedette(m);
   zone.innerHTML = "";
   zone.hidden = !p;
   if (!p) return;
-  const m = miseEnAvant;
 
   const photo = document.createElement("div");
   photo.className = "photo";
