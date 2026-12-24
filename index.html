@@ -453,6 +453,8 @@
   .partage .sous{font-size:14.5px;color:var(--encre-doux);margin:8px 0 0}
   .partage .etat{font-size:15px;color:var(--ok);margin:10px 0 0;min-height:1em}
 
+  .message p{margin:0 0 16px}
+  .message .ajouter{width:auto}
   .message{padding:52px 20px;text-align:center;color:var(--encre-doux)}
   footer{
     text-align:center;padding:24px 20px 34px;
@@ -464,7 +466,7 @@
   @media (max-width:420px){
     .compteur button{width:36px;height:36px}
   }
-  .recherche-produits{margin:0 0 22px}
+  .recherche-produits{max-width:760px;margin:20px auto 22px;padding:0 16px}
   .recherche-produits input{
     width:100%;box-sizing:border-box;padding:11px 14px;
     border:1px solid var(--trait);border-radius:var(--r);
@@ -1029,10 +1031,75 @@ function normaliser(s) {
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 
-function correspond(p, terme) {
-  if (!terme) return true;
-  return normaliser(p.nom).includes(terme) ||
-         normaliser(p.description_client).includes(terme);
+/* ---------- Recherche ----------
+   Quatre passes, on s'arrête à la première qui trouve : les mots tels quels
+   dans le nom et le rayon, puis avec la description, puis les deux mêmes à une
+   ou deux lettres près. Une recherche bien écrite ne ramène donc jamais d'à-peu-près. */
+function mots(s) {
+  return normaliser(s).split(/[^a-z0-9]+/).filter(Boolean);
+}
+
+// Fautes entre deux mots : lettre en trop, oubliée, changée, ou deux lettres
+// voisines inversées (« criossant »).
+function ecart(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++)
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1,
+                         d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1])
+        d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  return d[a.length][b.length];
+}
+
+function presque(tape, mot) {
+  // Trop court pour deviner : « pan » deviendrait n'importe quoi.
+  if (tape.length < 4) return false;
+  const permis = tape.length >= 7 ? 2 : 1;
+  // Le mot entier, ou son début : on cherche pendant que le client tape.
+  return [mot, mot.slice(0, tape.length), mot.slice(0, tape.length - 1)]
+    .some(m => m.length >= 3 && ecart(tape, m) <= permis);
+}
+
+function chercher(liste, saisie) {
+  // Pluriel ignoré : « croissants » doit trouver Butter Croissant.
+  const tapes = mots(saisie).map(m => m.length > 3 ? m.replace(/s$/, "") : m);
+  if (!tapes.length) return liste;
+  const titre = (p) => p.nom + " " + rayon(p);
+  // Tous les mots tapés doivent s'y trouver, dans n'importe quel ordre.
+  const passe = (test) => liste.filter(p => tapes.every(m => test(p, m)));
+
+  let r = passe((p, m) => normaliser(titre(p)).includes(m));
+  if (!r.length) r = passe((p, m) => normaliser(titre(p) + " " + (p.description_client || "")).includes(m));
+  if (!r.length) r = passe((p, m) => normaliser(titre(p)).includes(m) ||
+                                     mots(titre(p)).some(x => presque(m, x)));
+  if (!r.length) r = passe((p, m) => mots(titre(p) + " " + (p.description_client || ""))
+                                       .some(x => x.includes(m) || presque(m, x)));
+  return r;
+}
+
+/* Rien à montrer : on dit pourquoi, avec un bouton pour en sortir. Le cas
+   trompeur est le produit qui existe, mais pas pour le jour choisi. */
+function rienTrouve(zone, ailleurs) {
+  zone.innerHTML = '<div class="message"><p></p><button type="button" class="ajouter"></button></div>';
+  const p = zone.querySelector("p"), b = zone.querySelector("button");
+  if (ailleurs.length) {
+    p.textContent = ailleurs.slice(0, 3).map(x => x.nom.trim()).join(", ") +
+      (ailleurs.length > 1 ? " are" : " is") + " not available on " +
+      ecrireDate(jourChoisi, { weekday: "long", day: "numeric", month: "long" }) + ".";
+    b.textContent = "Show other days";
+    b.onclick = () => { choisirJour(""); afficher(); };
+  } else {
+    p.textContent = "Nothing found for “" + filtreRecherche.trim() + "”.";
+    b.textContent = "See all products";
+    b.onclick = () => {
+      filtreRecherche = "";
+      $("rechercheProduits").value = "";
+      afficher();
+    };
+  }
 }
 
 function afficher() {
@@ -1057,13 +1124,12 @@ function afficher() {
     return;
   }
 
-  const terme = normaliser(filtreRecherche.trim());
-  const visibles = produits.filter(p => correspond(p, terme) &&
-    (!jourChoisi || auJour(p, jourChoisi)));
+  const terme = filtreRecherche.trim();
+  const trouves = chercher(produits, terme);
+  const visibles = trouves.filter(p => !jourChoisi || auJour(p, jourChoisi));
 
   if (terme && !visibles.length) {
-    zone.innerHTML = '<div class="message">No product matches your search' +
-      (jourChoisi ? " for this day" : "") + ".</div>";
+    rienTrouve(zone, trouves);
     $("rayons").hidden = true;
     majPanier();
     return;
