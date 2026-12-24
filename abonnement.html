@@ -306,6 +306,7 @@ import { normaliserCode, chargerCode, verifierCode, usagesClient,
          calculerPrix, prixUnitaire, libelleCode, libellePortee }
   from "./promo.js";
 import { MAX_REPORTS } from "./abo.js";
+import { datePossible } from "./dispo.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDuq8KS8M_Z8U7BlSp6MvE-6Y9OYYaDujE",
@@ -428,6 +429,7 @@ async function charger() {
       produits.push({ code: d.code || s.id, nom: d.nom,
                       prix_plein: Number(d.prix_vente) || 0,
                       prix: prixAbonne(Number(d.prix_vente) || 0),
+                      jours_dispo: d.jours_dispo || [],
                       categorie: d.categorie || "Autres", rayon: rayon(d) });
     });
     produits.sort((a, b) =>
@@ -670,12 +672,12 @@ function construire() {
       choix[p.code] = Math.max(0, (choix[p.code] || 0) - 1);
       if (!choix[p.code]) delete choix[p.code];
       n.textContent = choix[p.code] || 0;
-      majRecap();
+      remplirDeparts(); majDates(); majRecap();
     };
     el.querySelector(".plus").onclick = () => {
       choix[p.code] = (choix[p.code] || 0) + 1;
       n.textContent = choix[p.code];
-      majRecap();
+      remplirDeparts(); majDates(); majRecap();
     };
     groupe.appendChild(el);
   });
@@ -832,12 +834,11 @@ function majCredit(total) {
 function iso(d) {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
-function indexJour(d) { return (d.getDay() + 6) % 7; }
 
 function jourPossible(d, o) {
-  const jours = o.jours || [];
-  if (jours.length) return jours.includes(indexJour(d));
-  return !(params.jours_fermes || []).includes(indexJour(d));
+  // Le mode de retrait, et chaque produit choisi : règle dans dispo.js. Les
+  // livraisons suivantes tombent le même jour de la semaine, la première suffit.
+  return datePossible(iso(d), o, produits.filter(p => choix[p.code]), params.jours_fermes);
 }
 
 // Propose les huit prochaines dates compatibles avec l'option choisie.
@@ -858,7 +859,10 @@ function remplirDeparts() {
     `<option value="${x}">${new Date(x + "T12:00:00")
       .toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</option>`
   ).join("");
-  depart = dispo[0] || "";
+  // La liste se refait à chaque article ajouté : garder la date déjà choisie.
+  depart = dispo.includes(depart) ? depart : (dispo[0] || "");
+  sel.value = depart;
+  if (!depart) sel.innerHTML = '<option value="">No day suits all these items</option>';
 }
 
 function echeances() {
@@ -971,6 +975,7 @@ $("btnSouscrire").onclick = async () => {
   if (tel.length < 10) return echec("Please enter a valid mobile number.");
   if (o.demander_adresse && !adresse) return echec("Please enter your delivery address.");
   if (!lignes.length) return echec("Please choose at least one item.");
+  if (!depart) return echec("No delivery day suits all these items. Please remove one, or choose another pickup option.");
 
   const frais = tarifAbonne(o);
   // Mêmes valeurs que le récapitulatif : un seul calcul, pas deux.

@@ -17,7 +17,7 @@
      ferait croire à une commande partie alors qu'elle dort sur l'appareil.
    ============================================================ */
 
-const VERSION = 'yfb-boutique-v42';
+const VERSION = 'yfb-boutique-v43';
 
 /* Modules Firebase servis par gstatic.com : cache d'abord.
 
@@ -46,6 +46,7 @@ const ESSENTIELS = [
   './index.html',
   './checkout.html',
   './promo.js',
+  './dispo.js',
   './abo.js',
   './qr.js',
   './compte.html',
