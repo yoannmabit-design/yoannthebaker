@@ -196,7 +196,8 @@
      Le jour choisi ne laisse à l'écran que ce qui est cuit ce jour-là. */
   .jours-choix{max-width:760px;margin:0 auto;padding:18px 16px 16px}
   .jours-choix[hidden]{display:none}
-  .jours-choix h2{margin:0 0 10px;font-size:18px;font-weight:700}
+  .jours-choix .precision{margin:0 0 11px;font-size:15.5px;color:var(--encre-doux)}
+  .jours-choix h2{margin:0 0 2px;font-size:18px;font-weight:700}
   .jours-choix .rangee{
     display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;
     /* Laisse la place au contour de focus, que l'overflow couperait. */
@@ -556,12 +557,14 @@
   <button type="button" id="fermerAccueil">Got it</button>
 </dialog>
 
+<!-- Choix du jour : rempli par afficherJours(), absent tant que le catalogue
+     n'est pas chargé ou si la boutique est fermée. Placé avant le produit à
+     l'honneur : le jour vaut pour toute la commande, et sous l'encadré on
+     croyait qu'il ne concernait que ce produit. -->
+<section class="jours-choix" id="joursChoix" aria-label="Day for your order" hidden></section>
+
 <!-- Produit à l'honneur : rempli par afficherVedette(), absent sinon. -->
 <section class="vedette" id="vedette" aria-label="Featured product" hidden></section>
-
-<!-- Choix du jour : rempli par afficherJours(), absent tant que le catalogue
-     n'est pas chargé ou si la boutique est fermée. -->
-<section class="jours-choix" id="joursChoix" aria-label="Choose your day" hidden></section>
 
 <nav class="rayons" id="rayons" hidden></nav>
 
@@ -975,7 +978,8 @@ function afficherJours() {
   const avant = zone.querySelector(".rangee");
   const defile = avant ? avant.scrollLeft : 0;
 
-  zone.innerHTML = `<h2>When would you like it?</h2><div class="rangee">${
+  zone.innerHTML = `<h2>When would you like your order?</h2>
+    <p class="precision">One day for everything in your basket.</p><div class="rangee">${
     ["", ...jours].map(j => `<button type="button" class="jour" data-jour="${j}"
       aria-pressed="${j === jourChoisi}">${j
         ? `${ecrireDate(j, { weekday: "short" })}<b>${ecrireDate(j, { day: "numeric", month: "short" })}</b>`
