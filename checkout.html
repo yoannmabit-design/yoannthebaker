@@ -1499,7 +1499,8 @@ function majNoteDate() {
   const delai = Number(params.delai_min_heures) || 0;
   const bouts = [];
   if (delai) bouts.push(phraseDelai(delai));
-  if ((o.jours || []).length)
+  // Sept jours sur sept : rien à annoncer.
+  if ((o.jours || []).length && o.jours.length < 7)
     bouts.push(o.nom + " is available on " +
       o.jours.map(n => JOURS_COURTS[n]).join(", ") + " only.");
   // Nommer ce qui restreint le calendrier : un jour grisé sans raison

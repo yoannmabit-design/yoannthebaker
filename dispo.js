@@ -29,7 +29,10 @@ function indexJour(date) {              // 0 = lundi
    le produit et les jours de fermeture qui décident. */
 export function produitPossible(p, date, option, joursFermes) {
   const jour = indexJour(date);
-  const joursOption = option.jours || [];
+  /* Sept jours cochés = aucun : ce mode n'interdit rien, chaque produit garde
+     ses jours. Sans cela, ouvrir le retrait 7 jours sur 7 pour la galette
+     ouvrait aussi le lundi aux croissants, qui n'ont aucun jour coché. */
+  const joursOption = (option.jours || []).length === 7 ? [] : option.jours || [];
   if (joursOption.length && !joursOption.includes(jour)) return false;
 
   if ((p.jours_dispo || []).length) return p.jours_dispo.includes(jour);

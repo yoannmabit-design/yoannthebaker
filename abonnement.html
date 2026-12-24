@@ -702,7 +702,7 @@ function construire() {
     l.querySelector(".t").textContent = o.nom +
       " — " + (tarif > 0 ? peso(tarif) + " per delivery" : "free");
     l.querySelector(".d").textContent = [o.lieu,
-      (o.jours || []).length ? o.jours.map(n => JOURS[n]).join(", ") + " only" : ""]
+      (o.jours || []).length && o.jours.length < 7 ? o.jours.map(n => JOURS[n]).join(", ") + " only" : ""]
       .filter(Boolean).join(" · ");
     l.querySelector("input").onchange = () => { iOption = i; majOption(); };
     lo.appendChild(l);
