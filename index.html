@@ -77,6 +77,7 @@
     --accent-fonce:#a85a26;  /* survol */
     --sauge:#7a8a5e;         /* états positifs */
     --epuise:#9a9188;
+    --or:#d9b46a;            /* or mat, en-tête seulement : illisible sur fond clair */
     --r:10px;
   }
   *{box-sizing:border-box}
@@ -96,6 +97,8 @@
     width:112px;height:112px;border-radius:50%;
     object-fit:contain;background:var(--creme);
     display:block;margin:0 auto 18px;
+    /* Anneau doré détaché du logo : un premier cercle couleur du fond. */
+    box-shadow:0 0 0 3px var(--encre),0 0 0 4.5px var(--or);
   }
   .banniere h1{
     font-family:Caprasimo,"Iowan Old Style",Georgia,"Times New Roman",serif;
@@ -119,7 +122,12 @@
   }
   .banniere .sous{
     margin:9px 0 0;font-size:14px;letter-spacing:.19em;
-    text-transform:uppercase;opacity:.72;
+    text-transform:uppercase;color:var(--or);
+    display:flex;align-items:center;justify-content:center;gap:min(12px,3vw);white-space:nowrap;
+  }
+  /* Les deux petits traits dorés de part et d'autre du sous-titre. */
+  .banniere .sous::before,.banniere .sous::after{
+    content:"";flex:0 1 26px;height:1px;background:var(--or);
   }
   /* Bandeau réservé aux comptes à tarif de groupe : « trade price applied ». */
   .avis{
