@@ -434,6 +434,10 @@ async function lireAdresseCorrigee(tel) {
 let charges = {};              // { "2026-08-22": { "BUT-CRO": 12 } }
 let capacites = {};            // { "BUT-CRO": 30 } — 0 ou absent = pas de limite
 let dateChoisie = "", moisVu = null, dateMin = null;
+/* Adresse déjà connue du client. Déclarée ici et non dans construire() :
+   majOption() s'en sert aussi, et plantait à chaque choix de livraison, avant
+   d'ajouter les frais au total affiché. */
+let adresseHabituelle = "", aUneAdresseConnue = false;
 
 /* ---------- Démarrage ---------- */
 function attendreConnexion() {
@@ -745,14 +749,14 @@ async function construire() {
      des coordonnées GPS. Une fois nettoyée dans l'administration, c'est
      cette version-là qui doit revenir, sinon le client resaisit la même
      forme bancale à chaque commande et le travail est à refaire. */
-  const adresseHabituelle = adresseFicheClient || adresseCompte ||
+  adresseHabituelle = adresseFicheClient || adresseCompte ||
     memo.adresse_detail || memo.adresse || "";
   ecrireAdresse(adresseHabituelle);
 
   /* La case n'a de sens que pour un client dont on connaît déjà l'adresse :
      une première commande n'a pas d'adresse « habituelle » à laquelle
      s'opposer. */
-  const aUneAdresseConnue = !!(adresseHabituelle &&
+  aUneAdresseConnue = !!(adresseHabituelle &&
     (typeof adresseHabituelle === "string" ? adresseHabituelle.trim()
       : Object.values(adresseHabituelle).some(Boolean)));
 
@@ -777,8 +781,84 @@ async function construire() {
   construireAvantages();
 
   majOption();
+  guiderLaSuite();
   annoncerDoublon();
   $("pied").hidden = false;
+}
+
+/* ---------- Passer à la suite ----------
+   La page avance seule quand un geste termine vraiment une carte : Entrée dans
+   un champ, le choix d'un mode de retrait, le choix d'un jour. Jamais pendant
+   la frappe : on ne peut pas deviner qu'un nom est fini. */
+function guiderLaSuite() {
+  // Une carte ne fait avancer qu'une fois au toucher : le client qui revient
+  // changer d'avis ne doit pas voir la page repartir sous son doigt.
+  const dejaAvance = new Set();
+  const avancer = (carte, cible) => {
+    if (dejaAvance.has(carte)) return;
+    dejaAvance.add(carte);
+    allerVers(cible);
+  };
+  const champsVisibles = (carte) =>
+    [...carte.querySelectorAll("input[type=text],input[type=tel],select")]
+      .filter(e => e.offsetParent !== null);
+
+  // Entrée : champ suivant de la carte, ou carte suivante après le dernier.
+  $("page").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing || e.target.id === "champCode") return;
+    if (!e.target.matches("input[type=text],input[type=tel]")) return;
+    e.preventDefault();
+    const carte = e.target.closest(".bloc");
+    const champs = champsVisibles(carte);
+    const suivant = champs[champs.indexOf(e.target) + 1];
+    if (suivant) { suivant.focus(); return; }
+    e.target.blur();                 // referme le clavier du téléphone
+    allerVers(carteSuivante(carte));
+  });
+  // Libelle la touche du clavier « Suivant » plutôt que « Entrée ».
+  $("page").querySelectorAll(".bloc input[type=text],.bloc input[type=tel]")
+    .forEach(i => { if (i.id !== "champCode") i.enterKeyHint = "next"; });
+
+  // Mode de retrait. « change » ne part que d'un geste du client, pas du choix
+  // coché d'avance. Une adresse encore à remplir passe avant la date.
+  $("listeOptions").addEventListener("change", () => {
+    const carte = $("listeOptions").closest(".bloc");
+    const adresse = $("blocAdresse");
+    const aRemplir = !adresse.hidden &&
+      champsVisibles(adresse).some(i => !i.value.trim());
+    avancer(carte, aRemplir ? adresse : carteSuivante(carte));
+  });
+
+  // Jour. S'il reste une heure à choisir dans la même carte, on n'avance
+  // qu'après elle.
+  $("calendrier").addEventListener("click", (e) => {
+    if (!e.target.closest(".case.libre") || $("creneau")) return;
+    const carte = $("calendrier").closest(".bloc");
+    avancer(carte, carteSuivante(carte));
+  });
+  if ($("creneau")) $("creneau").addEventListener("change", () => {
+    const carte = $("creneau").closest(".bloc");
+    avancer(carte, carteSuivante(carte));
+  });
+}
+
+function carteSuivante(carte) {
+  let s = carte.nextElementSibling;
+  while (s && (!s.classList.contains("bloc") || s.hidden)) s = s.nextElementSibling;
+  return s;
+}
+
+function allerVers(cible) {
+  if (!cible) return;
+  // Un temps pour voir son choix se cocher, et au clavier pour se refermer.
+  setTimeout(() => {
+    const r = cible.getBoundingClientRect();
+    // Déjà bien visible, au-dessus de la barre du bas : on ne bouge pas.
+    if (r.top >= 0 && r.bottom <= window.innerHeight - 90) return;
+    const doux = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: window.scrollY + r.top - 12,
+                      behavior: doux ? "smooth" : "auto" });
+  }, 350);
 }
 
 /* ---------- « Vous avez déjà commandé ceci » ----------
