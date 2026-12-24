@@ -660,8 +660,8 @@ let remiseScope = null;
 let lignesEligiblesGroupeCourant = [];
 let connecte = false;   // un code promo suppose un compte
 let promo    = null;    // fiche du code promo appliqué
-// Doit avoir la même valeur que dans checkout.html, où c'est expliqué.
-const CODES_PROMO_ACTIFS = false;
+// Réglé dans l'admin, lu aussi par checkout.html, où c'est expliqué.
+let codesActifs = false;
 let sourceRemise = "aucune";   // "groupe" | "promo" | "aucune"
 
 /* Conseils par rayon, lus dans parametres/boutique (champ rayons_notes).
@@ -785,6 +785,7 @@ async function demarrer() {
       options     = p.options_retrait || [];
       joursFermes = p.jours_fermes || [];
       delaiHeures = Number(p.delai_min_heures) || 0;
+      codesActifs = p.codes_promo_actifs?.commandes === true;
 
       const vac = p.vacances || {};
       ferme = !!vac.actif;
@@ -850,6 +851,9 @@ async function demarrer() {
 
     afficher();
     proposerDerniere();
+    // La connexion a pu répondre avant les réglages : le code mémorisé n'a
+    // alors pas été repris, faute de savoir si les codes sont actifs.
+    if (connecte && !promo) reprendreCode();
 
     // Champ de recherche : posé une fois le catalogue chargé (les produits
     // existent déjà). Léger anti-rebond pour ne pas re-filtrer à chaque
@@ -1507,7 +1511,7 @@ function etatPromo(texte, type = "", html = false) {
 
 function majPromo() {
   const zone = $("promo");
-  zone.hidden = ferme || !CODES_PROMO_ACTIFS;
+  zone.hidden = ferme || !codesActifs;
   if (zone.hidden) return;
 
   if (!promo) {
@@ -1595,7 +1599,7 @@ $("champCode").addEventListener("keydown", (e) => {
 /* Le code saisi lors d'une visite précédente est revérifié sur le serveur :
    il a pu être désactivé entre-temps. */
 async function reprendreCode() {
-  if (!CODES_PROMO_ACTIFS) return;
+  if (!codesActifs) return;
   const memorise = lireCodeMemorise();
   if (!memorise) { majPromo(); return; }
   try {

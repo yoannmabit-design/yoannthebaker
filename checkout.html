@@ -402,12 +402,11 @@ let remiseScope = null;
 let emailClient = "";
 let creditEngage = 0;          // crédit annoncé sur des commandes non encore réglées
 let promo = null;              // fiche du code promo appliqué
-/* Codes promo sur les commandes de la boutique : false = plus de champ, et un
-   code déjà mémorisé sur l'appareil du client est ignoré.
-   Pour les remettre : true ici ET dans index.html (sinon le panier de la
-   vitrine et le checkout n'afficheraient pas le même prix), et revoir la
-   question « promo code » de faq.html. Les abonnements ne sont pas concernés. */
-const CODES_PROMO_ACTIFS = false;
+/* Codes promo sur les commandes : réglé dans boutique-admin.html, carte « Codes
+   promo » (parametres/boutique → codes_promo_actifs.commandes). Désactivés, le
+   champ disparaît et un code mémorisé sur l'appareil est ignoré. La vitrine lit
+   le même réglage, pour que les deux pages affichent le même prix. */
+let codesActifs = false;
 let sourceRemise = "aucune";   // "groupe" | "promo" | "aucune"
 let economie = 0;              // écart avec le tarif catalogue
 let eligible = 0;              // part du panier concernée par le code
@@ -506,6 +505,7 @@ let panier = {};
     ]);
     params  = p.exists() ? p.data() : {};
     options = params.options_retrait || [];
+    codesActifs = params.codes_promo_actifs?.commandes === true;
 
     const vac = params.vacances || {};
     if (vac.actif) {
@@ -569,7 +569,7 @@ async function construire() {
     <div class="bloc">
       <h2>Your order</h2>
       <div class="recap" id="recap"></div>
-      <div class="promo" ${CODES_PROMO_ACTIFS ? "" : "hidden"}>
+      <div class="promo" ${codesActifs ? "" : "hidden"}>
         <div class="saisie" id="saisieCode">
           <input type="text" id="champCode" placeholder="Promo code"
                  autocomplete="off" autocapitalize="characters" spellcheck="false"
@@ -610,7 +610,7 @@ async function construire() {
             <li>Follow your order and see when it's paid</li>
             <li>Find your last orders with full details</li>
             <li>Check your store credit and its history</li>
-            ${CODES_PROMO_ACTIFS ? "<li>Use promo codes — they need an account</li>" : ""}
+            ${codesActifs ? "<li>Use promo codes — they need an account</li>" : ""}
             <li>Your address filled in next time</li>
             <li>Subscribe to a bread plan</li>
           </ul>
@@ -1062,7 +1062,7 @@ function compterUsages(code) {
 }
 
 async function reprendreCode() {
-  if (!CODES_PROMO_ACTIFS) return;
+  if (!codesActifs) return;
   const memorise = lireCodeMemorise();
   if (!memorise) return;
   try {

@@ -614,7 +614,9 @@ function construire() {
     <div class="bloc">
       <h2>Summary</h2>
       <div class="recap" id="recap"></div>
-      <div class="promo">
+      <!-- Champ masqué quand les codes sont désactivés pour les abonnements dans
+           boutique-admin.html. Réglage absent = actifs, comme avant. -->
+      <div class="promo" ${params.codes_promo_actifs?.abonnements === false ? "hidden" : ""}>
         <div class="saisie" id="saisieCode">
           <input type="text" id="champCode" placeholder="Promo code"
                  autocomplete="off" autocapitalize="characters" spellcheck="false"
