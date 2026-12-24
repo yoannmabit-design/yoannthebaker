@@ -1476,12 +1476,29 @@ function majOption() {
   majTotaux();
 }
 
+/* Le délai en heures, traduit en heure limite. Une date reste proposée tant que
+   « maintenant + délai » n'a pas dépassé sa fin, minuit : l'heure limite est
+   donc minuit moins le délai. 31 h avant la fin du samedi = vendredi 17 h.
+   Calculée et non écrite en dur : la phrase suit toujours le réglage de
+   l'admin. Quand la limite tombe le jour même, ou à minuit pile
+   (ambigu à lire), on garde l'ancienne formule. */
+function phraseDelai(delai) {
+  if (delai <= 24 || delai % 24 === 0 || !Number.isInteger(delai))
+    return "We need at least " + delai + " hours' notice.";
+  const jours = Math.ceil((delai - 24) / 24);        // 1 = la veille
+  const h = jours * 24 - (delai - 24);               // 1 à 23
+  const heure = h === 12 ? "noon"
+              : (h % 12) + (h < 12 ? " am" : " pm");
+  return "Order before " + heure + " " +
+    (jours === 1 ? "the day before." : jours + " days before.");
+}
+
 // Ce qui limite les dates, écrit sous le calendrier.
 function majNoteDate() {
   const o = choisie();
   const delai = Number(params.delai_min_heures) || 0;
   const bouts = [];
-  if (delai) bouts.push("We need at least " + delai + " hours' notice.");
+  if (delai) bouts.push(phraseDelai(delai));
   if ((o.jours || []).length)
     bouts.push(o.nom + " is available on " +
       o.jours.map(n => JOURS_COURTS[n]).join(", ") + " only.");
