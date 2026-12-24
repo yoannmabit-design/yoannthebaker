@@ -261,6 +261,41 @@
   }
   .produit .action{margin-top:10px}
 
+  /* ---------- Produit à l'honneur ----------
+     Un seul produit, réglé dans boutique-admin.html (carte « Produit à
+     l'honneur »). Photo à gauche, texte à droite : le bloc reste assez bas
+     sur téléphone pour que le premier rayon se devine dessous. */
+  .vedette{
+    max-width:728px;margin:20px auto;
+    display:grid;grid-template-columns:2fr 3fr;
+    background:var(--papier);border:2px solid var(--accent);
+    border-radius:var(--r);overflow:hidden;
+  }
+  .vedette[hidden]{display:none}
+  /* Marge latérale sur téléphone, où le bloc occuperait sinon tout l'écran. */
+  @media (max-width:760px){ .vedette{margin-left:16px;margin-right:16px} }
+  .vedette .photo{position:relative;background:#eadcc1;min-height:190px}
+  /* En absolu : c'est le texte qui fixe la hauteur, la photo la remplit. */
+  .vedette .photo img{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  }
+  .vedette .texte{padding:15px 16px 16px;min-width:0}
+  .vedette .genre{
+    display:inline-block;background:var(--accent-fonce);color:#fff;
+    padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;
+    letter-spacing:.06em;text-transform:uppercase;line-height:1.3;
+  }
+  .vedette h2{
+    font-family:Caprasimo,"Iowan Old Style",Georgia,serif;
+    font-size:clamp(20px,5.4vw,27px);font-weight:400;line-height:1.2;
+    margin:9px 0 0;overflow-wrap:break-word;
+  }
+  .vedette .mot{margin:7px 0 0;font-size:16px;line-height:1.45;color:var(--encre-doux);
+    white-space:pre-line}
+  .vedette .echeance{margin:7px 0 0;font-size:15px;font-weight:600;color:var(--accent-fonce)}
+  .vedette .prix{margin:8px 0 11px;font-size:18px}
+  .vedette .action{max-width:240px}
+
   /* ---------- Compteur ---------- */
   .compteur{display:flex;align-items:center;gap:9px;flex-shrink:0}
   .compteur button{
@@ -462,6 +497,9 @@
      À resynchroniser ici si le message change durablement dans l'admin. -->
 <div class="avis" id="avis">Baking on Wednesdays, Saturdays and Sundays. Please, place your order anytime up to 4pm, the day before. Present on Legazpi sunday Market, Makati. You can order anytime, cut-off 5pm the day before delivery.</div>
 
+<!-- Produit à l'honneur : rempli par afficherVedette(), absent sinon. -->
+<section class="vedette" id="vedette" aria-label="Featured product" hidden></section>
+
 <nav class="rayons" id="rayons" hidden></nav>
 
 <div class="recherche-produits">
@@ -565,6 +603,10 @@ let sourceRemise = "aucune";   // "groupe" | "promo" | "aucune"
    s'affiche, la vitrine fonctionne comme avant. */
 let notesRayons = {};
 
+/* Produit à l'honneur, lu dans le même document (champ mise_en_avant) :
+   { actif, produit, genre, texte, debut, fin }. null = rien ne s'affiche. */
+let miseEnAvant = null;
+
 /* ---------- Panier conservé sur l'appareil du client ---------- */
 function chargerPanier() {
   try { panier = JSON.parse(localStorage.getItem("panier") || "{}"); }
@@ -664,6 +706,7 @@ async function demarrer() {
       // Conseils par rayon. Absent ou mal typé : on repart d'un objet vide.
       notesRayons = (p.rayons_notes && typeof p.rayons_notes === "object")
         ? p.rayons_notes : {};
+      miseEnAvant = p.mise_en_avant || null;
 
       const vac = p.vacances || {};
       ferme = !!vac.actif;
@@ -807,6 +850,10 @@ function afficher() {
   sourceRemise = calculPortee.source;
   lignesEligiblesGroupeCourant = calculPortee.lignesGroupeEligibles || [];
 
+  // Avant les sorties anticipées ci-dessous : la recherche doit aussi pouvoir
+  // masquer le bloc quand elle ne trouve rien.
+  afficherVedette();
+
   if (!produits.length) {
     zone.innerHTML =
       '<div class="message">No products available right now. Please check back soon.</div>';
@@ -886,19 +933,9 @@ function restant(p) {
   return p.mode_stock === "limite" ? Math.max(0, Number(p.stock) || 0) : null;
 }
 
-function ligneProduit(p) {
-  const reste = restant(p);
-  const dispo = !ferme && p.disponible !== false && (reste === null || reste > 0);
-  const el = document.createElement("div");
-  el.className = "produit" + (dispo ? "" : " indispo");
-
-  /* Le visuel est un bouton : il ouvre et referme le descriptif. Un bouton
-     plutôt qu'une image cliquable — on reste dans la page, et le focus
-     clavier vient sans rien faire. */
-  const visuel = document.createElement("button");
-  visuel.type = "button";
-  visuel.className = "visuel";
-
+/* Photo et prix : partagés par les tuiles du catalogue et le produit à
+   l'honneur, pour qu'un même produit s'affiche partout pareil. */
+function poserPhoto(p, conteneur) {
   // À défaut d'adresse saisie : photos/<identifiant>.webp, puis .jpg, puis rien.
   const img = document.createElement("img");
   img.alt = "";
@@ -909,7 +946,7 @@ function ligneProduit(p) {
     const vide = document.createElement("span");
     vide.className = "sans-photo";
     vide.textContent = p.nom;
-    visuel.appendChild(vide);
+    conteneur.appendChild(vide);
   };
 
   if (p.photo_url) {
@@ -926,7 +963,101 @@ function ligneProduit(p) {
     };
     img.src = essais[0];
   }
-  visuel.appendChild(img);
+  conteneur.appendChild(img);
+}
+
+function ecrirePrix(p, prix) {
+  if (sourceRemise === "groupe") {
+    prix.innerHTML = `<span style="text-decoration:line-through;color:var(--epuise)">${
+      peso(p.prix_vente || 0)}</span> <strong>${peso(prixClient(p))}</strong>`;
+  } else {
+    prix.textContent = peso(p.prix_vente || 0);
+  }
+}
+
+/* ---------- Produit à l'honneur ---------- */
+// Date du jour à Manille, « 2026-12-25 » : même forme que les bornes saisies
+// dans l'admin, donc comparable telle quelle. Le fuseau est imposé pour qu'un
+// client à l'étranger voie la même vitrine que les autres.
+function aujourdhuiManille() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila",
+    year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
+// Le produit à montrer, ou null. Un produit épuisé, retiré de la vente, ou
+// une boutique fermée : on ne met pas en avant ce qui ne se commande pas.
+function produitVedette() {
+  const m = miseEnAvant;
+  if (!m || !m.actif || ferme || filtreRecherche.trim()) return null;
+  const jour = aujourdhuiManille();
+  if (m.debut && jour < m.debut) return null;
+  if (m.fin && jour > m.fin) return null;      // dernier jour inclus
+  const p = produits.find(x => x.id === m.produit);
+  if (!p || p.disponible === false || restant(p) === 0) return null;
+  return p;
+}
+
+function afficherVedette() {
+  const zone = $("vedette");
+  const p = produitVedette();
+  zone.innerHTML = "";
+  zone.hidden = !p;
+  if (!p) return;
+  const m = miseEnAvant;
+
+  const photo = document.createElement("div");
+  photo.className = "photo";
+  poserPhoto(p, photo);
+  const img = photo.querySelector("img");
+  if (img) img.loading = "eager";   // en haut de page : visible tout de suite
+
+  const texte = document.createElement("div");
+  texte.className = "texte";
+  // textContent partout : le texte vient de l'admin, jamais lu comme du HTML.
+  const ajouter = (balise, classe, contenu) => {
+    const e = document.createElement(balise);
+    e.className = classe;
+    e.textContent = contenu;
+    texte.appendChild(e);
+    return e;
+  };
+
+  ajouter("span", "genre", m.genre || "Featured");
+  ajouter("h2", "", p.nom);
+  const mot = String(m.texte || "").trim() || p.description_client;
+  if (mot) ajouter("p", "mot", mot);
+
+  // L'échéance ne se montre que là où elle a un sens pour le client : une
+  // nouveauté ne « finit » pas, seul son affichage s'arrête.
+  const precommande = m.genre === "Pre-order";
+  if (m.fin && (precommande || m.genre === "Limited time")) {
+    const date = new Date(m.fin + "T00:00:00Z").toLocaleDateString("en-US",
+      { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+    ajouter("p", "echeance", (precommande ? "Order by " : "Until ") + date);
+  }
+
+  ecrirePrix(p, ajouter("div", "prix", ""));
+
+  const action = ajouter("div", "action", "");
+  action.appendChild(controle(p, precommande ? "Pre-order" : "Add"));
+
+  zone.append(photo, texte);
+}
+
+function ligneProduit(p) {
+  const reste = restant(p);
+  const dispo = !ferme && p.disponible !== false && (reste === null || reste > 0);
+  const el = document.createElement("div");
+  el.className = "produit" + (dispo ? "" : " indispo");
+
+  /* Le visuel est un bouton : il ouvre et referme le descriptif. Un bouton
+     plutôt qu'une image cliquable — on reste dans la page, et le focus
+     clavier vient sans rien faire. */
+  const visuel = document.createElement("button");
+  visuel.type = "button";
+  visuel.className = "visuel";
+
+  poserPhoto(p, visuel);
 
   /* Ruban, si la fiche produit en porte un. Le libellé vient tel quel de
      l'admin ; la classe de couleur est déduite du texte, avec repli sur le
@@ -970,12 +1101,7 @@ function ligneProduit(p) {
 
   const prix = document.createElement("div");
   prix.className = "prix";
-  if (sourceRemise === "groupe") {
-    prix.innerHTML = `<span style="text-decoration:line-through;color:var(--epuise)">${
-      peso(p.prix_vente || 0)}</span> <strong>${peso(prixClient(p))}</strong>`;
-  } else {
-    prix.textContent = peso(p.prix_vente || 0);
-  }
+  ecrirePrix(p, prix);
   infos.appendChild(prix);
 
   if (p.description_client) {
@@ -1034,15 +1160,15 @@ function ligneProduit(p) {
   return el;
 }
 
-function controle(p) {
+function controle(p, libelle = "Add") {
   const n = panier[p.id] || 0;
   const reste = restant(p);
 
   if (!n) {
     const b = document.createElement("button");
     b.className = "ajouter";
-    b.textContent = "Add";
-    b.setAttribute("aria-label", "Add " + p.nom);
+    b.textContent = libelle;
+    b.setAttribute("aria-label", libelle + " " + p.nom);
     b.onclick = () => { panier[p.id] = 1; apresChangement(); };
     return b;
   }
